@@ -10,6 +10,8 @@ in its generated headers through vendor.waydroid.display-headers.
 
 Add the includes the extension needs and the matching mock methods, without
 which the surfaceflinger unit tests no longer build.
+
+[lordos: rebased onto LineageOS 24.0: the header library goes into surfaceflinger_defaults as before: with fuzz it landed in libsurfaceflingerflags, which Android 17 also builds for Windows]
 ---
  services/surfaceflinger/Android.bp                             | 3 +++
  services/surfaceflinger/DisplayHardware/HidlComposerHal.cpp    | 1 +
@@ -19,19 +21,19 @@ which the surfaceflinger unit tests no longer build.
  5 files changed, 9 insertions(+)
 
 diff --git a/services/surfaceflinger/Android.bp b/services/surfaceflinger/Android.bp
-index 4688db5..ba490cd 100644
+index 4688db5..c9409a9 100644
 --- a/services/surfaceflinger/Android.bp
 +++ b/services/surfaceflinger/Android.bp
-@@ -27,6 +27,9 @@ cc_aconfig_library {
-     target: {
-         windows: {
-             enabled: true,
+@@ -33,6 +33,9 @@ cc_aconfig_library {
+ 
+ cc_defaults {
+     name: "surfaceflinger_defaults",
 +    header_libs: [
 +        "vendor.waydroid.display-headers",
 +    ],
-         },
-     },
- }
+     defaults: [
+         "no_bti",
+     ],
 diff --git a/services/surfaceflinger/DisplayHardware/HidlComposerHal.cpp b/services/surfaceflinger/DisplayHardware/HidlComposerHal.cpp
 index 6fd9632..f3c2532 100644
 --- a/services/surfaceflinger/DisplayHardware/HidlComposerHal.cpp

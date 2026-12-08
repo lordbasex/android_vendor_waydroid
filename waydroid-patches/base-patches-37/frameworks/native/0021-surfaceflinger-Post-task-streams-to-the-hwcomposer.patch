@@ -17,7 +17,7 @@ Change-Id: I7496046d05500ff604dc72d5969dc71e1e3645ba
  4 files changed, 113 insertions(+), 18 deletions(-)
 
 diff --git a/services/surfaceflinger/Android.bp b/services/surfaceflinger/Android.bp
-index 455efdc..0b60f74 100644
+index 0ff114f..1f7b4dd 100644
 --- a/services/surfaceflinger/Android.bp
 +++ b/services/surfaceflinger/Android.bp
 @@ -161,6 +161,7 @@ cc_defaults {
