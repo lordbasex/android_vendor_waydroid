@@ -1,0 +1,72 @@
+From 31595a64cc74646f781f02d15e94aad21fe6b951 Mon Sep 17 00:00:00 2001
+From: TheKit <thekit@disroot.org>
+Date: Sat, 1 Aug 2026 23:57:03 +0300
+Subject: [PATCH] base: Add TID to SurfaceView layer name
+
+SurfaceView layers are named from the view root title, so they need the
+same TID: prefix to be attributed to their app. SurfaceControl.toString()
+returns the bare name because layer names are derived from it.
+
+Ported from the A13 fork (7c057ee2).
+
+Change-Id: I8d217fed6f7289eb40c3005105bbd08bcfac5205
+---
+ core/java/android/view/SurfaceControl.java |  4 ++--
+ core/java/android/view/SurfaceView.java    | 15 ++++++++++++---
+ 2 files changed, 14 insertions(+), 5 deletions(-)
+
+diff --git a/core/java/android/view/SurfaceControl.java b/core/java/android/view/SurfaceControl.java
+index c94e699886752..29f95ffb8e7dc 100644
+--- a/core/java/android/view/SurfaceControl.java
++++ b/core/java/android/view/SurfaceControl.java
+@@ -2075,8 +2075,8 @@ public int getHeight() {
+ 
+     @Override
+     public String toString() {
+-        return "Surface(name=" + mNativeProperties.name + ")/@0x"
+-                + Integer.toHexString(System.identityHashCode(this));
++        // Waydroid derives layer names from this, so keep it bare.
++        return mNativeProperties.name;
+     }
+ 
+     /**
+diff --git a/core/java/android/view/SurfaceView.java b/core/java/android/view/SurfaceView.java
+index 926b18105f28d..44e2293347dfa 100644
+--- a/core/java/android/view/SurfaceView.java
++++ b/core/java/android/view/SurfaceView.java
+@@ -31,6 +31,7 @@
+ import android.annotation.NonNull;
+ import android.annotation.Nullable;
+ import android.annotation.SuppressLint;
++import android.app.Activity;
+ import android.compat.annotation.UnsupportedAppUsage;
+ import android.content.Context;
+ import android.content.res.CompatibilityInfo.Translator;
+@@ -1537,8 +1538,16 @@ protected void updateSurface() {
+                 final Transaction surfaceUpdateTransaction = new Transaction();
+                 if (creating) {
+                     updateOpaqueFlag();
+-                    final String name = Integer.toHexString(System.identityHashCode(this))
+-                            + " " + getName();
++                    // Waydroid parses "TID:<task>#<pkg>/<component>" from the layer name, so the
++                    // prefix must come first and the title must stay bare.
++                    final String name;
++                    if (getContext() instanceof Activity) {
++                        name = String.format("TID:%d#", ((Activity) getContext()).getTaskId())
++                                + viewRoot.getTitle().toString();
++                    } else {
++                        name = Integer.toHexString(System.identityHashCode(this))
++                                + " " + getName();
++                    }
+                     createBlastSurfaceControls(viewRoot, name, surfaceUpdateTransaction);
+                 } else if (mSurfaceControl == null) {
+                     return;
+@@ -1848,7 +1857,7 @@ private void createBlastSurfaceControls(ViewRootImpl viewRoot, String name,
+ 
+         if (mBackgroundControl == null) {
+             mBackgroundControl = new SurfaceControl.Builder()
+-                    .setName("Background for " + name)
++                    .setName(name + "$Background")
+                     .setLocalOwnerView(this)
+                     .setOpaque(true)
+                     .setColorLayer()
