@@ -19,14 +19,14 @@ Waydroid platform service. Nothing here reads waydroid properties.
 
 Change-Id: I02a0d51709a2bd3a122f712f9d390984254e270f
 
-[lordos: rebased onto LineageOS 24.0: AppHandleAndHeaderVisibilityHelper.shouldShowAppHandleOrHeader is now CaptionVisibilityHelper.shouldCreateCaption; the status bar height helper re-added before getBarLayoutParamsForRotation; the mode callback removed in stop() (24.0 dropped the connected-displays assert the hunk anchored on)]
+[lordos: rebased onto LineageOS 24.0: AppHandleAndHeaderVisibilityHelper.shouldShowAppHandleOrHeader is now CaptionVisibilityHelper.shouldCreateCaption, and the decoration view model's shouldShowWindowDecor is shouldCreateWindowDecor; the status bar height helper re-added before getBarLayoutParamsForRotation; the mode callback removed in stop() (24.0 dropped the connected-displays assert the hunk anchored on); StatusBarWindowControllerImpl lost its main executor, so the mode change posts to the context's main executor]
 ---
  .../android/wm/shell/common/WaydroidMode.java | 114 ++++++++++++++++++
  .../DesktopModeWindowDecorViewModel.java      |  20 +++
  .../common/CaptionVisibilityHelper.kt         |   4 +
  .../navigationbar/views/NavigationBar.java    |  29 ++++-
- .../window/StatusBarWindowControllerImpl.java |  35 +++++-
- 5 files changed, 197 insertions(+), 5 deletions(-)
+ .../window/StatusBarWindowControllerImpl.java |  36 +++++-
+ 5 files changed, 198 insertions(+), 5 deletions(-)
  create mode 100644 libs/WindowManager/Shell/src/com/android/wm/shell/common/WaydroidMode.java
 
 diff --git a/libs/WindowManager/Shell/src/com/android/wm/shell/common/WaydroidMode.java b/libs/WindowManager/Shell/src/com/android/wm/shell/common/WaydroidMode.java
@@ -150,7 +150,7 @@ index 0000000..294ed5f
 +    }
 +}
 diff --git a/libs/WindowManager/Shell/src/com/android/wm/shell/windowdecor/DesktopModeWindowDecorViewModel.java b/libs/WindowManager/Shell/src/com/android/wm/shell/windowdecor/DesktopModeWindowDecorViewModel.java
-index 3633fde..9798a24 100644
+index 3633fde..a5d57a5 100644
 --- a/libs/WindowManager/Shell/src/com/android/wm/shell/windowdecor/DesktopModeWindowDecorViewModel.java
 +++ b/libs/WindowManager/Shell/src/com/android/wm/shell/windowdecor/DesktopModeWindowDecorViewModel.java
 @@ -103,6 +103,7 @@ import com.android.wm.shell.common.MultiInstanceHelper;
@@ -177,7 +177,7 @@ index 3633fde..9798a24 100644
 +        final List<RunningTaskInfo> stale = new ArrayList<>();
 +        forAllWindowDecorations(decoration -> {
 +            final RunningTaskInfo taskInfo = decoration.getTaskInfo();
-+            if (!shouldShowWindowDecor(taskInfo)) {
++            if (!shouldCreateWindowDecor(taskInfo)) {
 +                stale.add(taskInfo);
 +            }
 +        });
@@ -285,7 +285,7 @@ index 75a441c..5b539d9 100644
          }
          final int gestureInsetsLeft = handlingGesture
 diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/window/StatusBarWindowControllerImpl.java b/packages/SystemUI/src/com/android/systemui/statusbar/window/StatusBarWindowControllerImpl.java
-index c4cadba..a28360d 100644
+index c4cadba..6d92904 100644
 --- a/packages/SystemUI/src/com/android/systemui/statusbar/window/StatusBarWindowControllerImpl.java
 +++ b/packages/SystemUI/src/com/android/systemui/statusbar/window/StatusBarWindowControllerImpl.java
 @@ -62,6 +62,7 @@ import com.android.systemui.statusbar.policy.ConfigurationController;
@@ -296,22 +296,23 @@ index c4cadba..a28360d 100644
  
  import dagger.assisted.Assisted;
  import dagger.assisted.AssistedFactory;
-@@ -104,6 +105,14 @@ public class StatusBarWindowControllerImpl implements StatusBarWindowController
+@@ -104,6 +105,15 @@ public class StatusBarWindowControllerImpl implements StatusBarWindowController
                  }
              };
  
-+    // Method reference, not a lambda reading mMainExecutor: that field is a blank final assigned in
++    // Method reference, not a lambda reading mContext: that field is a blank final assigned in
 +    // the constructor, which an initializer may not read.
 +    private final Runnable mWaydroidModeCallback = this::onWaydroidModeChanged;
 +
 +    private void onWaydroidModeChanged() {
-+        mMainExecutor.execute(() -> apply(mCurrentState));
++        // Android 17 removed this class's main executor; the status bar window lives on the main thread.
++        mContext.getMainExecutor().execute(() -> apply(mCurrentState));
 +    }
 +
      @AssistedInject
      public StatusBarWindowControllerImpl(
              @Assisted Context context,
-@@ -190,12 +199,14 @@ public class StatusBarWindowControllerImpl implements StatusBarWindowController
+@@ -190,12 +200,14 @@ public class StatusBarWindowControllerImpl implements StatusBarWindowController
  
          mContentInsetsProvider.addCallback(this::calculateStatusBarLocationsForAllRotations);
          calculateStatusBarLocationsForAllRotations();
@@ -326,7 +327,7 @@ index c4cadba..a28360d 100644
          try {
              mWindowManager.removeView(mStatusBarWindowView);
              mMultiDisplayLogger.logStatusBarWindowRemoved(mDisplayId);
-@@ -258,8 +269,23 @@ public class StatusBarWindowControllerImpl implements StatusBarWindowController
+@@ -258,8 +270,23 @@ public class StatusBarWindowControllerImpl implements StatusBarWindowController
          return lp;
      }
  
@@ -351,7 +352,7 @@ index c4cadba..a28360d 100644
          WindowManager.LayoutParams lp = new WindowManager.LayoutParams(
                  WindowManager.LayoutParams.MATCH_PARENT,
                  height,
-@@ -368,10 +394,11 @@ public class StatusBarWindowControllerImpl implements StatusBarWindowController
+@@ -368,10 +395,11 @@ public class StatusBarWindowControllerImpl implements StatusBarWindowController
      }
  
      private void applyHeight(State state) {

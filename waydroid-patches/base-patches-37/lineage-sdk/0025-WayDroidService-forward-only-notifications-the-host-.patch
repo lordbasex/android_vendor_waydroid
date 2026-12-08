@@ -15,7 +15,7 @@ Change-Id: Iba94105da2deeb221bc0de6224cd7023790f4095
  2 files changed, 108 insertions(+), 10 deletions(-)
 
 diff --git a/lineage/lib/main/java/org/lineageos/platform/internal/WayDroidService.java b/lineage/lib/main/java/org/lineageos/platform/internal/WayDroidService.java
-index 524a2ca..e35eb0c 100644
+index f9c5c8f..ad4b732 100644
 --- a/lineage/lib/main/java/org/lineageos/platform/internal/WayDroidService.java
 +++ b/lineage/lib/main/java/org/lineageos/platform/internal/WayDroidService.java
 @@ -37,7 +37,10 @@ import android.content.pm.PackageManager;

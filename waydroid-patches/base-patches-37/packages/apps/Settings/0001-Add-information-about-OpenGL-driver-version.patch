@@ -7,20 +7,23 @@ In order to get Mesa / OpenGL ES info, an EGL context is required.
 Without it, GLES20.glGetString returns NULL.
 
 Change-Id: I3d95f9c1ee7d2df707ac2ccfcad5b0b5821f8fda
+
+[lordos: rebased onto LineageOS 24.0: taken from WayDroid-ATV's lineage-24.0 Settings (same commit), which adds the preference purpose string Android 17 requires]
 ---
  res/values-zh-rCN/strings.xml                 |   1 +
  res/values-zh-rTW/strings.xml                 |   1 +
+ res/values/preference_purposes.xml            |   1 +
  res/values/strings.xml                        |   2 +
  res/xml/firmware_version.xml                  |   9 ++
  .../firmwareversion/FirmwareVersionScreen.kt  |   1 +
- .../OpenGLVersionPreference.kt                |  44 +++++++
+ .../OpenGLVersionPreference.kt                |  47 ++++++++
  .../OpenGLVersionPreferenceController.java    | 110 ++++++++++++++++++
- 7 files changed, 168 insertions(+)
+ 8 files changed, 172 insertions(+)
  create mode 100644 src/com/android/settings/deviceinfo/firmwareversion/OpenGLVersionPreference.kt
  create mode 100644 src/com/android/settings/deviceinfo/firmwareversion/OpenGLVersionPreferenceController.java
 
 diff --git a/res/values-zh-rCN/strings.xml b/res/values-zh-rCN/strings.xml
-index 2f9b8a6..110dca7 100644
+index 2f9b8a6c349..110dca7a20f 100644
 --- a/res/values-zh-rCN/strings.xml
 +++ b/res/values-zh-rCN/strings.xml
 @@ -1550,6 +1550,7 @@
@@ -32,7 +35,7 @@ index 2f9b8a6..110dca7 100644
      <string name="module_version" msgid="1787518340082046658">"Google Play 系统更新"</string>
      <string name="battery_info" msgid="7873528123969546728">"电池信息"</string>
 diff --git a/res/values-zh-rTW/strings.xml b/res/values-zh-rTW/strings.xml
-index 39c4c1b..18c5b4e 100644
+index 39c4c1bed73..18c5b4eae95 100644
 --- a/res/values-zh-rTW/strings.xml
 +++ b/res/values-zh-rTW/strings.xml
 @@ -1550,6 +1550,7 @@
@@ -43,8 +46,20 @@ index 39c4c1b..18c5b4e 100644
      <string name="build_number" msgid="9009733242117579826">"版本號碼"</string>
      <string name="module_version" msgid="1787518340082046658">"Google Play 系統更新"</string>
      <string name="battery_info" msgid="7873528123969546728">"電池資訊"</string>
+diff --git a/res/values/preference_purposes.xml b/res/values/preference_purposes.xml
+index a3164fb765e..f0b6f661344 100644
+--- a/res/values/preference_purposes.xml
++++ b/res/values/preference_purposes.xml
+@@ -205,6 +205,7 @@
+     <string name="base_band_purpose" translatable="false">The baseband version of the device</string>
+     <string name="firmware_version_purpose" translatable="false">Provides information about the device Android version and other firmware components</string>
+     <string name="kernel_version_purpose" translatable="false">The kernel version of the device</string>
++    <string name="opengl_version_purpose" translatable="false">The OpenGL driver version of the device</string>
+     <string name="module_version_purpose" translatable="false">The date of the last system update</string>
+     <string name="os_build_number_purpose" translatable="false">The device build number</string>
+     <string name="os_firmware_version_purpose" translatable="false">The Android version name or number</string>
 diff --git a/res/values/strings.xml b/res/values/strings.xml
-index a84186b..9af77cd 100644
+index a84186b96bc..9af77cd6c1c 100644
 --- a/res/values/strings.xml
 +++ b/res/values/strings.xml
 @@ -3657,6 +3657,8 @@
@@ -57,7 +72,7 @@ index a84186b..9af77cd 100644
      <!-- About phone screen, tapping this button will take user to a seperate UI to check Google Play system update [CHAR LIMIT=60] -->
      <string name="module_version">Google Play system update</string>
 diff --git a/res/xml/firmware_version.xml b/res/xml/firmware_version.xml
-index 41f7733..5110cff 100644
+index 41f7733cfb2..5110cffdc09 100644
 --- a/res/xml/firmware_version.xml
 +++ b/res/xml/firmware_version.xml
 @@ -63,6 +63,15 @@
@@ -77,7 +92,7 @@ index 41f7733..5110cff 100644
      <Preference
          android:key="os_build_number"
 diff --git a/src/com/android/settings/deviceinfo/firmwareversion/FirmwareVersionScreen.kt b/src/com/android/settings/deviceinfo/firmwareversion/FirmwareVersionScreen.kt
-index 005827a..bd19633 100644
+index 005827ab15a..bd19633f445 100644
 --- a/src/com/android/settings/deviceinfo/firmwareversion/FirmwareVersionScreen.kt
 +++ b/src/com/android/settings/deviceinfo/firmwareversion/FirmwareVersionScreen.kt
 @@ -77,6 +77,7 @@ open class FirmwareVersionScreen : PreferenceScreenMixin, PreferenceSummaryProvi
@@ -90,10 +105,10 @@ index 005827a..bd19633 100644
          }
 diff --git a/src/com/android/settings/deviceinfo/firmwareversion/OpenGLVersionPreference.kt b/src/com/android/settings/deviceinfo/firmwareversion/OpenGLVersionPreference.kt
 new file mode 100644
-index 0000000..b1a4676
+index 00000000000..2e294cfab09
 --- /dev/null
 +++ b/src/com/android/settings/deviceinfo/firmwareversion/OpenGLVersionPreference.kt
-@@ -0,0 +1,44 @@
+@@ -0,0 +1,47 @@
 +/*
 + * Copyright (C) 2024 The Android Open Source Project
 + *
@@ -125,6 +140,9 @@ index 0000000..b1a4676
 +    override val key: String
 +        get() = "opengl_version"
 +
++    override val purpose: Int
++        get() = R.string.opengl_version_purpose
++
 +    override val title: Int
 +        get() = R.string.opengl_version
 +
@@ -140,7 +158,7 @@ index 0000000..b1a4676
 +}
 diff --git a/src/com/android/settings/deviceinfo/firmwareversion/OpenGLVersionPreferenceController.java b/src/com/android/settings/deviceinfo/firmwareversion/OpenGLVersionPreferenceController.java
 new file mode 100644
-index 0000000..bb950cd
+index 00000000000..bb950cdb154
 --- /dev/null
 +++ b/src/com/android/settings/deviceinfo/firmwareversion/OpenGLVersionPreferenceController.java
 @@ -0,0 +1,110 @@

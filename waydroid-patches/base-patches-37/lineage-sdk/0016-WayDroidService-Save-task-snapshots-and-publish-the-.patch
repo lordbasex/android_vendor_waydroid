@@ -15,12 +15,14 @@ Also publish live task IDs as waydroid.task_list so the hwcomposer
 can close cards for dead tasks.
 
 Change-Id: I8f22633722d9da57f24f28178e154dc264b89ca9
+
+[lordos: rebased onto LineageOS 24.0: Android 17 moved task snapshots from IActivityTaskManager to ITaskSnapshotManager (getTaskSnapshot with a capture time and a resolution, takeTaskSnapshot with resolution and decorations); called directly so no client-side snapshot cache is kept in system_server]
 ---
- .../platform/internal/WayDroidService.java    | 139 ++++++++++++++++++
- 1 file changed, 139 insertions(+)
+ .../platform/internal/WayDroidService.java    | 143 ++++++++++++++++++
+ 1 file changed, 143 insertions(+)
 
 diff --git a/lineage/lib/main/java/org/lineageos/platform/internal/WayDroidService.java b/lineage/lib/main/java/org/lineageos/platform/internal/WayDroidService.java
-index 47acc11..d603266 100644
+index 47acc11..96b38d0 100644
 --- a/lineage/lib/main/java/org/lineageos/platform/internal/WayDroidService.java
 +++ b/lineage/lib/main/java/org/lineageos/platform/internal/WayDroidService.java
 @@ -54,9 +54,15 @@ import android.graphics.Canvas;
@@ -122,7 +124,7 @@ index 47acc11..d603266 100644
          if (pkg.equals(current) || pkg.equals("android"))
              return;
          // The hidden launcher in front means "everything backgrounded", not an app switch
-@@ -569,6 +622,92 @@ public class WayDroidService extends LineageSystemService {
+@@ -569,6 +622,96 @@ public class WayDroidService extends LineageSystemService {
          SystemProperties.set("waydroid.active_apps", pkg);
      }
  
@@ -134,8 +136,12 @@ index 47acc11..d603266 100644
 +     * per boot, so the directory is wiped in onStart. */
 +    private void saveTaskSnapshot(int taskId) {
 +        try {
-+            TaskSnapshot snap = ActivityTaskManager.getService()
-+                    .getTaskSnapshot(taskId, false /* isLowResolution */);
++            /* Android 17 moved snapshots to ITaskSnapshotManager; called directly, not through the
++             * client TaskSnapshotManager, whose cache would keep references in system_server. */
++            android.window.ITaskSnapshotManager snapshots =
++                    ActivityTaskManager.getService().getTaskSnapshotManager();
++            TaskSnapshot snap = snapshots.getTaskSnapshot(taskId, -1 /* latestCaptureTime */,
++                    android.window.TaskSnapshotManager.RESOLUTION_HIGH);
 +            if (snap == null) {
 +                /* Nothing recorded (our launcher-less setup rarely triggers
 +                 * SnapshotController); render the task's layers now instead.
@@ -157,8 +163,8 @@ index 47acc11..d603266 100644
 +                }
 +                if (!alive)
 +                    return;
-+                snap = ActivityTaskManager.getService()
-+                        .takeTaskSnapshot(taskId, false /* updateCache */);
++                snap = snapshots.takeTaskSnapshot(taskId, false /* updateCache */,
++                        false /* lowResolution */, false /* includeDecors */);
 +            }
 +            if (snap == null) {
 +                Log.w(TAG, "No snapshot obtainable for task " + taskId);

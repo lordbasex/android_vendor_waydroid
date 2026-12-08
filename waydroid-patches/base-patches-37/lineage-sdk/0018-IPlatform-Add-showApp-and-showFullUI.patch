@@ -24,7 +24,7 @@ Change-Id: I3be8a1bee05dcd4439ea7cda29ed2c19823a8143
  3 files changed, 110 insertions(+), 15 deletions(-)
 
 diff --git a/lineage/lib/main/java/org/lineageos/platform/internal/WayDroidService.java b/lineage/lib/main/java/org/lineageos/platform/internal/WayDroidService.java
-index 6ce6844..9e98b45 100644
+index 530d0be..100196f 100644
 --- a/lineage/lib/main/java/org/lineageos/platform/internal/WayDroidService.java
 +++ b/lineage/lib/main/java/org/lineageos/platform/internal/WayDroidService.java
 @@ -307,6 +307,61 @@ public class WayDroidService extends LineageSystemService {
@@ -99,7 +99,7 @@ index 6ce6844..9e98b45 100644
          if (current.equals("none") || current.equals("Waydroid"))
              return;
  
-@@ -1079,23 +1135,30 @@ public class WayDroidService extends LineageSystemService {
+@@ -1083,23 +1139,30 @@ public class WayDroidService extends LineageSystemService {
  
          @Override
          public void launchApp(String packageName) {

@@ -19,7 +19,7 @@ Change-Id: I2f2536fd294a6a57bb539437585fb012f3a97a1c
  1 file changed, 30 insertions(+), 10 deletions(-)
 
 diff --git a/lineage/lib/main/java/org/lineageos/platform/internal/WayDroidService.java b/lineage/lib/main/java/org/lineageos/platform/internal/WayDroidService.java
-index 6bac87f..8c8a9ab 100644
+index 47ab03d..f8fff50 100644
 --- a/lineage/lib/main/java/org/lineageos/platform/internal/WayDroidService.java
 +++ b/lineage/lib/main/java/org/lineageos/platform/internal/WayDroidService.java
 @@ -908,19 +908,26 @@ public class WayDroidService extends LineageSystemService {
@@ -81,7 +81,7 @@ index 6bac87f..8c8a9ab 100644
      }
  
      private static final String SNAPSHOTS_DIR = "/data/waydroid_snapshots";
-@@ -1114,6 +1129,8 @@ public class WayDroidService extends LineageSystemService {
+@@ -1118,6 +1133,8 @@ public class WayDroidService extends LineageSystemService {
          @Override
          public void setprop(String prop, String value) {
              SystemProperties.set(prop, value);
@@ -90,7 +90,7 @@ index 6bac87f..8c8a9ab 100644
          }
  
          @Override
-@@ -1277,6 +1294,7 @@ public class WayDroidService extends LineageSystemService {
+@@ -1281,6 +1298,7 @@ public class WayDroidService extends LineageSystemService {
              /* Mode first: the hwcomposer only creates a window for the app it
               * is already in per-app mode for. */
              SystemProperties.set("waydroid.active_apps", packageName);
@@ -98,7 +98,7 @@ index 6bac87f..8c8a9ab 100644
              return frontOrLaunch(packageName, "waydroid:showApp");
          }
  
-@@ -1284,6 +1302,8 @@ public class WayDroidService extends LineageSystemService {
+@@ -1288,6 +1306,8 @@ public class WayDroidService extends LineageSystemService {
          public void showFullUI() {
              wakeUpDevice("waydroid:showFullUI");
              SystemProperties.set("waydroid.active_apps", "Waydroid");
